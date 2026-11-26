@@ -77,6 +77,10 @@ asistente-mecanico/
 └── 01-mesa-elevadora/
     ├── MANUAL.md                 ← manual paso a paso de la Fase 1
     ├── calculos.py               ← calculadora de dimensionamiento (editable)
-    └── firmware/mesa_elevadora/
-        └── mesa_elevadora.ino    ← programa Arduino
+    ├── firmware/mesa_elevadora/
+    │   └── mesa_elevadora.ino    ← programa Arduino
+    └── planos/
+        ├── planos-fase1.pdf      ← 7 láminas (planos conceptuales)
+        ├── generar_planos.py     ← genera las láminas (editar medidas aquí)
+        └── imprimir_pdf.js       ← imprime el PDF con Chromium
 ```

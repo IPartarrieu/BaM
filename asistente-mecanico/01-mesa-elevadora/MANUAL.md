@@ -5,6 +5,11 @@ un motor, sostenida desde **una sola columna** (en voladizo). Esta columna es la
 "espina dorsal" del futuro asistente: hoy sube y baja una cubierta; mañana
 subirá y bajará el brazo robótico.
 
+> 📐 **Planos:** [`planos/planos-fase1.pdf`](planos/planos-fase1.pdf) (7 láminas:
+> isométrica, vistas generales, columna y husillo, base, ménsula, eléctrico y
+> evolución del proyecto). Se regeneran con `python3 generar_planos.py` y
+> `node imprimir_pdf.js` dentro de la carpeta `planos/`.
+
 ---
 
 ## Índice
@@ -63,15 +68,15 @@ cubierta.
    │▓▓│ carro ╲                                  └────────┼─────────┘
    │▓▓│ (4 patines)                                    ┌──┴──┐ carro
    │  │                                             ═══╡     ╞═══ rieles
-   │  │║ ← husillo TR16x4 (dentro                     │ ┌─┐ │
-   │  │║    o detrás de la columna)                   │ │○│ │ ← husillo
+   │  │║ ← husillo TR16x4 (entre                      │ ┌─┐ │
+   │  │║    los rieles, tras el carro)                │ │○│ │ ← husillo
    │  │║                                              │ └─┘ │   columna
    │  │║  columna                                     └─────┘ 100x100x4
    │  │║  tubo 100x100x4
    │  │║
    │ [M] ← motor NEMA 23 + acople
  ══╧══╧═══════════════════╧══  ← base en "T" o "H" (los pies avanzan
-   pies   ◄── 700 mm ──►           bajo la cubierta para que no vuelque)
+   pies   ◄── 850 mm ──►           bajo la cubierta para que no vuelque)
 ```
 
 **Decisiones clave y por qué:**
@@ -143,12 +148,12 @@ industriales, MercadoLibre, AliExpress).
 
 | # | Pieza | Especificación | Cant. | Ref. CLP |
 |---|-------|----------------|-------|----------|
-| 1 | Columna | Tubo cuadrado acero 100×100×4 mm, largo 1100 mm | 1 | 35.000 |
-| 2 | Placa de montaje de rieles | Platina acero 10 mm × 100 mm × 1100 mm (o aluminio 12 mm), **rectificada o fresada** | 1 | 30.000 |
-| 3 | Base | Perfil C 100×50×3 o tubo 80×40×3: 2 pies de 700 mm + travesaño | ~2,5 m | 20.000 |
+| 1 | Columna | Tubo cuadrado acero 100×100×4 mm, largo 1080 mm | 1 | 35.000 |
+| 2 | Placa de montaje de rieles | Platina acero 12 × 160 × 1020 mm, **rectificada o fresada** en una cara | 1 | 30.000 |
+| 3 | Base | Tubo 80×40×3 de canto: 2 pies de 850 mm + travesaño de 560 mm | ~2,3 m | 20.000 |
 | 4 | Placa base de columna | Plancha acero 10 mm, 250×250 mm + 4 cartelas 8 mm | 1 | 15.000 |
-| 5 | Carro | Plancha acero 10 mm o aluminio 12 mm, 200×280 mm | 1 | 15.000 |
-| 6 | Ménsula en voladizo | Tubo 60×40×3: 2 brazos de 600 mm + cartelas 6 mm | 1 juego | 15.000 |
+| 5 | Carro | Plancha acero 10 mm o aluminio 12 mm, 200×280 mm + 4 suplementos de 20 mm + bloque de unión a la tuerca | 1 | 18.000 |
+| 6 | Ménsula en voladizo | Placa de interfaz 200×200×10, 2 brazos tubo 60×40×3 de 560 mm, 2 travesaños 40×40×2 de 700 mm, 2 cartelas 6 mm | 1 juego | 18.000 |
 | 7 | Cubierta | Terciado estructural 25 mm 600×800, o plancha 3 mm con bastidor | 1 | 25.000 |
 | 8 | Niveladores | Pata niveladora M12 con base de goma, 100 kg c/u | 4 | 12.000 |
 | 9 | Pernería | M5 (rieles), M4 (patines), M8 (carro/ménsula), M10 (base), arandelas, Loctite 243 | — | 15.000 |
@@ -204,10 +209,11 @@ estructura de material recuperado del taller.
 
 ### Paso 1 — Base
 
-1. Corta 2 pies de 700 mm y 1 travesaño de 400 mm. Forma una **"H"** o una
-   **"T" invertida**. Lo importante: los pies deben avanzar **bajo la cubierta**
-   al menos 400 mm desde el eje de la columna (si no, la mesa vuelca hacia
-   adelante con carga).
+1. Corta 2 pies de 850 mm y 1 travesaño de 560 mm. Forma una **"H"** con los
+   pies separados 600 mm entre ejes (lámina 4 de los planos). Lo importante:
+   los pies avanzan **650 mm hacia el usuario** desde el eje de la columna, más
+   allá del centro de carga (432 mm); si no, la mesa vuelca hacia adelante con
+   carga. Hacia atrás sobresalen 200 mm.
 2. Suelda la placa base de 250×250×10 al centro del travesaño. Verifica
    planitud con regla.
 3. Perfora y rosca M12 en los 4 extremos para los niveladores.
@@ -216,7 +222,7 @@ estructura de material recuperado del taller.
 
 ### Paso 2 — Columna
 
-1. Corta el tubo 100×100×4 a 1100 mm con corte **a escuadra** (usa sierra de
+1. Corta el tubo 100×100×4 a 1080 mm con corte **a escuadra** (usa sierra de
    cinta si tienes; el esmeril deja el corte chueco).
 2. Presenta la columna sobre la placa base y verifica **perpendicularidad** con
    escuadra en dos caras.
@@ -236,10 +242,11 @@ Los rieles lineales **exigen una superficie plana**. Un tubo soldado nunca es
 plano. Por eso los rieles van sobre una platina rectificada atornillada a la
 columna.
 
-1. Manda a fresar o rectificar la platina 10×100×1100 en una cara (cualquier
+1. Manda a fresar o rectificar la platina 12×160×1020 en una cara (cualquier
    maestranza lo hace). Pide planitud ≤ 0,05 mm.
-2. Marca dos líneas paralelas separadas **60 mm** (eje a eje de los rieles)
-   centradas en la platina.
+2. Marca dos líneas paralelas separadas **120 mm** (eje a eje de los rieles)
+   centradas en la platina. El espacio entre rieles queda libre para el
+   husillo (lámina 3, corte A-A).
 3. Perfora y rosca M5 según el paso de agujeros del riel (HGR20: cada 60 mm).
    Tip: usa el propio riel como plantilla, sujetado con prensas.
 4. Atornilla la platina a la columna con 8 pernos M8 pasantes (o soldadura por
@@ -279,9 +286,11 @@ columna.
    └──────────────┘ placa base
 ```
 
-1. Fija el soporte **BK12 abajo** (es el que aguanta el peso) y el **BF12
-   arriba** (solo guía). Ambos sobre un soporte soldado o atornillado a la
-   columna, paralelos a los rieles.
+1. El husillo va **entre los dos rieles**, atornillado a la platina, y queda
+   **detrás** de la placa del carro. Fija el soporte **BK12 abajo** (es el que
+   aguanta el peso, a ~380 mm del piso) y el **BF12 arriba** (solo guía,
+   a ~1000 mm). El carro pasa por encima del BF12 gracias a los suplementos
+   de 20 mm (paso 6).
 2. El husillo debe ser **paralelo a los rieles** en ambas direcciones (frente y
    lado). Mide la distancia husillo–riel arriba y abajo: debe ser igual (±0,1 mm).
 3. Une la tuerca de bronce al carro con una **brida que permita un pequeño
@@ -296,11 +305,14 @@ columna.
 
 ### Paso 6 — Carro y ménsula en voladizo
 
-1. El carro es una placa 200×280 que se atornilla a los 4 patines (M4). Los
-   patines quedan separados verticalmente **≥ 200 mm**.
-2. La ménsula son dos brazos de tubo 60×40 que salen horizontales del carro y
-   llegan hasta debajo de la cubierta, cada uno con una **cartela diagonal**
-   (como una repisa en "L" reforzada).
+1. El carro es una placa 200×280 que se atornilla a los 4 patines (M4) con
+   **suplementos de 20 mm** entre patín y placa: así queda un hueco de 50 mm
+   frente a la platina por donde pasan el husillo, la tuerca y el BF12. Los
+   patines quedan separados verticalmente **200 mm** entre centros.
+2. La ménsula son dos brazos de tubo 60×40 (560 mm, separados 160 mm entre
+   ejes) que salen horizontales del carro, cada uno con una **cartela
+   diagonal** de 330 mm, más dos travesaños de 700 mm que reparten el apoyo
+   a lo ancho de la cubierta (lámina 5).
 3. Suelda la ménsula a una placa de interfaz de 10 mm que se **atornilla** al
    carro con 4 pernos M8. **No la sueldes directo al carro**: en la Fase 3 la
    vamos a cambiar por la plataforma del brazo.
