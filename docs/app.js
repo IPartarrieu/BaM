@@ -37,9 +37,9 @@ function cargar() {
   return { sesiones: [], actual: null, ...defaults() };
 }
 function defaults() {
-  return { basicos: {}, perfil: {}, meta: null, actividad: [], cal: { leido: null, ev: [] }, dias: {}, comidas: {}, platos: {}, pesos: [] };
+  return { basicos: {}, perfil: {}, meta: null, actividad: [], cal: { leido: null, ev: [] }, dias: {}, comidas: {}, platos: {}, pesos: [], revisados: {} };
 }
-const guardar = () => localStorage.setItem(KEY, JSON.stringify(db));
+const guardar = () => { localStorage.setItem(KEY, JSON.stringify(db)); publicarEstado(); };
 
 // ---------- clima (Open-Meteo, sin clave; se guarda una vez por día) ----------
 async function obtenerClima() {
@@ -154,24 +154,80 @@ const tipoDiaDe = hp => hp?.deporte && !hp?.ses ? 'deporte' : hp?.ses?.tipo ?? '
 const nutDe = hp => L.dieta(db.perfil, tipoDiaDe(hp), hp?.ses ? L.minSesion(hp.ses) : 0);
 const ACTIVIDADES = ['Caminata', 'Trote', 'Bici', 'Fútbol', 'Clase de BJJ', 'Movilidad', 'Otra'];
 
-function vistaInicio() {
-  const hoy = diaHoy(), hp = diaPlan(hoy), nut = nutDe(hp);
-  const b = db.basicos[hoy] || {}, racha = L.racha(db.basicos, hoy);
-  const metas = [
+function metasDe(f) {
+  const hp = db.meta && f >= db.meta.inicio ? diaPlan(f) : undefined, nut = nutDe(hp);
+  return [
     ['mov', hp?.ses ? `🏃 ${hp.ses.n}` : '🚶 Caminar o movilidad 20 min'],
     ['agua', nut ? `💧 Agua ${String(nut.agua).replace(".", ",")} L` : '💧 Llevar la botella de agua'],
     ['prot', nut ? `🍗 Proteína ${nut.prot} g` : '🍗 Proteína en cada comida'],
     ['creatina', '💊 Tomar creatina (3–5 g)'], ['snack', '🍎 Snack saludable'], ['elongar', '🧘 Elongar 10 min'], ['sueno', '😴 Dormir 7 h o más'],
   ];
-  const puntos = Array.from({ length: 28 }, (_, i) => { const f = L.sumarDias(hoy, i - 27);
-    return `<span style="width:10px;height:10px;border-radius:50%;background:${L.diaCumplido(db.basicos[f], f) ? 'var(--ok)' : 'var(--panel2)'};${f === hoy ? 'border:2px solid #fff;box-sizing:border-box' : ''}"></span>`; }).join('');
+}
+const casillas = (metas, b, act) => metas.map(([k, t]) => `<label class="switch" style="padding:8px 0"><span>${t}</span><input type="checkbox" ${act ? `data-act="${act}"` : ''} data-v="${k}" ${b[k] ? 'checked' : ''}></label>`).join('');
+
+function tarjetaSemanas(hoy) {
+  const corta = f => fechaTxt(f, { day: 'numeric', month: 'short' });
+  return `<div class="card"><h2>Semanas</h2>${L.semanasRacha(db.basicos, hoy).map((s, i) => `
+    <div class="sub" style="margin-top:8px">${i === 0 ? 'Esta semana' : `${corta(s.l)} – ${corta(L.sumarDias(s.l, 6))}`} · <b style="color:var(--txt)">${s.cumplidos}/7</b></div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:4px">${s.dias.map((d, j) =>
+      `<span aria-label="${corta(d.f)}: ${d.futuro ? 'pendiente' : d.ok ? 'cumplido' : 'sin cumplir'}" style="text-align:center;font-size:12px;padding:5px 0;border-radius:6px;background:${d.ok ? 'var(--ok)' : 'var(--panel2)'};color:${d.ok ? '#0f1420' : 'var(--sub)'};opacity:${d.futuro ? .4 : 1};${d.f === hoy ? 'outline:2px solid #fff' : ''}">${'LMMJVSD'[j]}</span>`).join('')}</div>`).join('')}</div>`;
+}
+
+// Ventana por un día que quedó sin cumplir: se marca lo que sí se hizo (puede recuperar la racha).
+function revisarPendiente() {
+  const f = !db.actual && L.diaPorRevisar(db.basicos, db.revisados), d = $('#revisar');
+  if (!f || d.open) return;
+  d.dataset.f = f;
+  d.innerHTML = `<form method="dialog"><h2>¿Cómo te fue el ${fechaTxt(f, { weekday: 'long', day: 'numeric', month: 'long' })}?</h2>
+    <div class="sub">No quedó cumplida la meta del día. Marca lo que sí hiciste.</div>
+    ${casillas(metasDe(f), db.basicos[f] || {})}
+    <button class="btn" value="ok">Guardar</button><button class="btn sec" value="no">No hice nada más</button></form>`;
+  d.returnValue = ''; d.showModal();
+}
+$('#revisar').addEventListener('close', () => {
+  const d = $('#revisar'), f = d.dataset.f;
+  if (d.returnValue === 'ok') d.querySelectorAll('input[data-v]').forEach(c => { db.basicos[f] = { ...db.basicos[f], [c.dataset.v]: c.checked }; });
+  db.revisados[f] = true; guardar(); render(); // cerrar sin responder (Esc) también cuenta: no insiste
+  revisarPendiente();
+});
+
+// ---------- recordatorios (Web Push; el envío lo hace push/worker.js) ----------
+const PUSH_URL = 'https://bam-push.ignacio-parta-a.workers.dev';
+const VAPID = 'BKMnnXF6HPN6WBhSdF1aXCjNsW5tUYX3tMeth7x-dGyCcwWqHm-E68r9IX45TSdapC4MunNnhgwr4GBLxOpvgyE';
+// El service worker no ve localStorage: se le deja lo que falta hoy para armar el aviso.
+function publicarEstado() {
+  if (!window.caches) return;
+  const f = diaHoy(), b = db.basicos[f] || {};
+  const faltan = metasDe(f).filter(([k]) => !b[k]).map(([, t]) => t);
+  caches.open('bam-estado').then(c => c.put('estado', new Response(JSON.stringify({ f, faltan, ok: L.diaCumplido(b, f) })))).catch(() => {});
+}
+let avisos = '';
+async function suscribir() {
+  const reg = await navigator.serviceWorker.ready;
+  const s = await reg.pushManager.getSubscription() ?? await reg.pushManager.subscribe({ userVisibleOnly: true,
+    applicationServerKey: Uint8Array.from(atob(VAPID.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)) });
+  const r = await fetch(`${PUSH_URL}/sub`, { method: 'POST', body: JSON.stringify(s) });
+  if (!r.ok) throw new Error(`servidor ${r.status}`);
+}
+function tarjetaAvisos() {
+  if (!PUSH_URL || window.Notification?.permission === 'granted' && !avisos) return '';
+  return `<div class="card"><h2>🔔 Recordatorios</h2>
+    ${window.PushManager ? `<div class="sub">Avisos a las 9:00, 14:00 y 21:00 con lo que te falta.</div><button class="btn sec" data-act="avisos">Activar recordatorios</button>`
+      : '<div class="sub">En iPhone: Compartir → «Agregar a pantalla de inicio» y abre BaM desde el ícono.</div>'}
+    ${avisos ? `<div class="sub" style="color:#f0b429">${esc(avisos)}</div>` : ''}</div>`;
+}
+
+function vistaInicio() {
+  const hoy = diaHoy(), hp = diaPlan(hoy);
+  const b = db.basicos[hoy] || {}, racha = L.racha(db.basicos, hoy);
+  const metas = metasDe(hoy);
   const deHoy = db.actividad.filter(a => a.fecha === hoy);
   return `<div class="sub" style="letter-spacing:.04em"><b style="color:var(--ac)">BaM</b> · Becoming a Machine</div>
   <h1>${new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' })}</h1>
   <div class="card"><h2>Metas de hoy <span class="sub">🔥 ${racha.actual} días</span></h2>
     <div class="sub">mejor racha ${racha.mejor} · cuenta si te mueves y cumples ${L.metasMinimas(hoy)} de ${metas.length}</div>
-    ${metas.map(([k, t]) => `<label class="switch" style="padding:8px 0"><span>${t}</span><input type="checkbox" data-act="basico" data-v="${k}" ${b[k] ? 'checked' : ''}></label>`).join('')}
-    <div class="fila" style="gap:4px;margin-top:8px">${puntos}</div></div>
+    ${casillas(metas, b, 'basico')}</div>
+  ${tarjetaSemanas(hoy)}${tarjetaAvisos()}
   <div class="card"><h2>Registrar actividad</h2>
     <div class="fila"><select id="actTipo" style="flex:2">${ACTIVIDADES.map(a => `<option>${a}</option>`).join('')}</select>
     <input id="actMin" inputmode="numeric" value="30" aria-label="minutos" style="flex:1;min-width:60px" class="campo"><button class="mini" data-act="actividad">Registrar</button></div>
@@ -737,6 +793,14 @@ function registrarComida() {
 }
 
 const acciones = {
+  avisos: async () => {
+    avisos = '';
+    try {
+      if (await Notification.requestPermission() !== 'granted') throw new Error('permiso denegado en los ajustes del teléfono');
+      await suscribir();
+    } catch (e) { avisos = 'No se pudo activar: ' + e.message; }
+    render();
+  },
   tab: el => { tab = el.dataset.tab; render(); scrollTo(0, 0); },
   min: el => { form.min = +el.dataset.v; if (!form.plantilla) { form.factor = 1; form.plan = null; form.item = null; } form.sust = {}; form.cambiando = null; render(); },
   grupo: el => { const g = el.dataset.v; form.grupos = form.grupos.includes(g) ? form.grupos.filter(x => x !== g) : [...form.grupos, g]; form.factor = 1; form.plan = null; form.item = null; form.plantilla = null; form.rpe = null; form.sust = {}; form.cambiando = null; render(); },
@@ -954,7 +1018,7 @@ document.addEventListener('change', async ev => {
   }
 });
 
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { pantallaEncendida(); if ($('#timer.on')) tick(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { revisarPendiente(); if (tab === 'inicio') render(); pantallaEncendida(); if ($('#timer.on')) tick(); } });
 setInterval(() => { const r = $('#reloj'); if (r) r.textContent = transcurrido(); }, 15000);
 
 render();
@@ -962,3 +1026,6 @@ pantallaEncendida();
 obtenerClima().then(c => { clima = c; }).catch(() => { clima = { error: true }; }).finally(() => tab !== 'avance' && !db.actual && render());
 if (db.calUrl && !db.actual && Date.now() - new Date(db.cal.leido || 0) > 6 * 36e5) leerCalendario(true);
 navigator.serviceWorker?.register('sw.js');
+publicarEstado();
+revisarPendiente();
+if (PUSH_URL && window.Notification?.permission === 'granted') suscribir().catch(e => { avisos = 'Recordatorios sin conexión: ' + e.message; });

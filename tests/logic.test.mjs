@@ -289,3 +289,23 @@ console.log('ok tonelaje');
   for (const m of ['triceps', 'gemelos', 'biceps', 'pectorales', 'dorsales', 'cuadriceps', 'isquios', 'gluteos', 'aductores', 'deltoides_post', 'antebrazos', 'oblicuos']) assert.ok(dos.includes(m), m);
 }
 console.log('ok alternativas y cobertura');
+
+// Semanas de 7 en 7 y consulta de días sin cumplir
+{
+  const ok = { mov: true, agua: true, prot: true, creatina: true, sueno: true };
+  const x = { '2026-12-10': ok, '2026-12-14': ok }; // jueves y lunes
+  const [act, ant] = L.semanasRacha(x, '2026-12-16', 2);
+  assert.deepEqual([act.l, act.cumplidos, ant.l, ant.cumplidos], ['2026-12-14', 1, '2026-12-07', 1]);
+  assert.equal(act.dias[3].futuro, true);
+  assert.equal(L.diaPorRevisar(x, {}, '2026-12-16'), '2026-12-11'); // no antes del primer registro
+  assert.equal(L.diaPorRevisar(x, { '2026-12-11': true, '2026-12-12': true, '2026-12-13': true }, '2026-12-16'), '2026-12-15');
+  assert.equal(L.diaPorRevisar({}, {}, '2026-12-16'), null);
+}
+// Worker de recordatorios: solo servicios push conocidos y firma VAPID verificable
+{
+  const W = await import('../push/worker.js');
+  assert.ok(W.valido('https://web.push.apple.com/abc') && !W.valido('https://evil.com/x') && !W.valido('https://push.apple.com.evil.com/x'));
+  const k = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const [h, p, s] = (await W.vapid('https://web.push.apple.com/abc', await crypto.subtle.exportKey('jwk', k.privateKey))).split('.');
+  assert.ok(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, k.publicKey, Buffer.from(s, 'base64url'), Buffer.from(`${h}.${p}`)));
+}

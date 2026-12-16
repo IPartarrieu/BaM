@@ -1,0 +1,14 @@
+name = "bam-push"
+main = "worker.js"
+compatibility_date = "2025-10-01"
+
+[triggers]
+crons = ["0 * * * *"] # cada hora; el Worker filtra la hora de Chile (así el horario de verano no importa)
+
+[vars]
+VAPID_PUB = "BKMnnXF6HPN6WBhSdF1aXCjNsW5tUYX3tMeth7x-dGyCcwWqHm-E68r9IX45TSdapC4MunNnhgwr4GBLxOpvgyE"
+# Secreto: npx wrangler secret put VAPID_JWK < vapid.local.json
+
+[[kv_namespaces]]
+binding = "SUBS"
+id = "292ffbebd3d449cb9faa7b0fd2f84d56"

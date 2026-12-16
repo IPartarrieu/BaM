@@ -1,1 +1,3 @@
 apps-script/*.local.gs
+push/*.local.*
+push/.wrangler/

@@ -670,6 +670,24 @@ export function racha(basicos, hoy = iso(new Date())) {
   return { actual: n, mejor };
 }
 
+// Semanas lunes a domingo, la actual primero, para analizar la constancia de 7 en 7.
+export function semanasRacha(basicos, hoy = iso(new Date()), n = 6) {
+  return Array.from({ length: n }, (_, s) => {
+    const l = sumarDias(lunes(hoy), -7 * s);
+    const dias = Array.from({ length: 7 }, (_, i) => { const f = sumarDias(l, i); return { f, ok: diaCumplido(basicos[f], f), futuro: f > hoy }; });
+    return { l, dias, cumplidos: dias.filter(d => d.ok).length };
+  });
+}
+// Día pasado más antiguo (hasta 7 atrás) sin cumplir y aún sin consultar. No pregunta por fechas previas al primer registro.
+export function diaPorRevisar(basicos, revisados = {}, hoy = iso(new Date())) {
+  const primero = Object.keys(basicos).sort()[0];
+  for (let i = 7; primero && i > 0; i--) {
+    const f = sumarDias(hoy, -i);
+    if (f >= primero && !revisados[f] && !diaCumplido(basicos[f], f)) return f;
+  }
+  return null;
+}
+
 // ---------- Estimar una comida sin pesar (porciones típicas) ----------
 // [patrón, kcal/100 g, proteína/100 g, g por unidad (huevo, rebanada, presa…), g por plato/porción].
 // Valores de tablas de composición (USDA / INTA Chile) para preparaciones cocidas; son orientativos (±20 %).
